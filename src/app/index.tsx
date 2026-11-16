@@ -1,62 +1,75 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { ItemRow } from '@/components/item-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import type { Item } from '@/core/models';
+import { itemRepository } from '@/db/client';
+import { useItems } from '@/db/hooks';
+import { canUse } from '@/entitlements';
+import { useNow } from '@/hooks/use-now';
+import { useTheme } from '@/hooks/use-theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const FAB_SIZE = 56;
 
-export default function HomeScreen() {
+export default function ListScreen() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const { items, error } = useItems();
+
+  const toggleDone = (item: Item) => {
+    void itemRepository.setDone(item.id, item.status !== 'done');
+  };
+
+  const openItem = (item: Item) => {
+    router.push({ pathname: '/item/[id]', params: { id: item.id } });
+  };
+
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <ItemRow item={item} now={now} onToggleDone={toggleDone} onPress={openItem} />
+        )}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: insets.bottom + FAB_SIZE + Spacing.five },
+        ]}
+        ListEmptyComponent={
+          <ThemedView style={styles.empty}>
+            <ThemedText themeColor={error ? 'danger' : 'text'}>
+              {t(error ? 'list.loadError' : 'list.empty')}
+            </ThemedText>
+            {!error && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('list.emptyHint')}
+              </ThemedText>
+            )}
+          </ThemedView>
+        }
+      />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
+      {canUse('items.create') && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('list.add')}
+          onPress={() => router.push('/item/new')}
+          style={[
+            styles.fab,
+            { backgroundColor: theme.tint, bottom: insets.bottom + Spacing.three },
+          ]}>
+          <ThemedText style={[styles.fabIcon, { color: theme.onTint }]}>+</ThemedText>
+        </Pressable>
+      )}
     </ThemedView>
   );
 }
@@ -64,35 +77,34 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
-  safeArea: {
+  listContent: {
+    flexGrow: 1,
+  },
+  empty: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    gap: Spacing.one,
+    padding: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  fab: {
+    position: 'absolute',
+    right: Spacing.three,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  fabIcon: {
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: 500,
   },
 });

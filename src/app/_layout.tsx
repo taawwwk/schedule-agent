@@ -1,18 +1,82 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import '@/i18n';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, useColorScheme } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useDatabaseMigrations } from '@/db/hooks';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+function CancelButton() {
+  const { t } = useTranslation();
+  return (
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
+      <ThemedText themeColor="tint">{t('common.cancel')}</ThemedText>
+    </Pressable>
+  );
+}
+
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const { t } = useTranslation();
+  const { success, error } = useDatabaseMigrations();
+
+  const settled = success || error !== undefined;
+  useEffect(() => {
+    if (settled) SplashScreen.hideAsync();
+  }, [settled]);
+
+  if (error) {
+    return (
+      <ThemedView style={styles.startupError}>
+        <ThemedText type="smallBold">{t('startup.migrationError')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {error.message}
+        </ThemedText>
+      </ThemedView>
+    );
+  }
+
+  // 마이그레이션이 끝나기 전에는 스플래시 화면이 보이는 상태다.
+  if (!success) return null;
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <Stack>
+        <Stack.Screen name="index" options={{ title: t('list.title') }} />
+        <Stack.Screen
+          name="item/new"
+          options={{
+            title: t('item.newTitle'),
+            presentation: 'modal',
+            headerLeft: () => <CancelButton />,
+          }}
+        />
+        <Stack.Screen
+          name="item/[id]"
+          options={{
+            title: t('item.editTitle'),
+            presentation: 'modal',
+            headerLeft: () => <CancelButton />,
+          }}
+        />
+      </Stack>
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  startupError: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    gap: Spacing.two,
+  },
+});
