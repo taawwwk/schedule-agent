@@ -1,7 +1,12 @@
 import { and, eq, inArray } from 'drizzle-orm';
 
 import type { RemoteEvent } from '../../core/calendar-provider';
-import { taskInputSchema, type Item, type TaskInput } from '../../core/models';
+import {
+  eventDraftSchema,
+  taskInputSchema,
+  type Item,
+  type TaskInput,
+} from '../../core/models';
 import type { ItemRepository } from '../../core/repositories';
 import * as schema from '../schema';
 import { chunk, type AppDatabase, type RepositoryDeps } from './shared';
@@ -20,6 +25,7 @@ export function createItemRepository(db: AppDatabase, deps: RepositoryDeps): Ite
       endAt: event.endAt,
       allDay: event.allDay,
       recurringEventId: event.recurringEventId,
+      etag: event.etag,
     };
     tx.insert(items)
       .values({
@@ -66,6 +72,7 @@ export function createItemRepository(db: AppDatabase, deps: RepositoryDeps): Ite
         dueAt: data.dueAt,
         allDay: false,
         recurringEventId: null,
+        etag: null,
         priority: data.priority,
         status: 'todo',
         notes: null,
@@ -100,6 +107,59 @@ export function createItemRepository(db: AppDatabase, deps: RepositoryDeps): Ite
 
     async delete(id) {
       db.delete(items).where(eq(items.id, id)).run();
+    },
+
+    async createLocalEvent(calendarId, draft) {
+      const data = eventDraftSchema.parse(draft);
+      const now = deps.now();
+      const row: Item = {
+        id: deps.newId(),
+        type: 'event',
+        calendarId,
+        externalId: null,
+        title: data.title,
+        startAt: data.startAt,
+        endAt: data.endAt,
+        dueAt: null,
+        allDay: data.allDay,
+        recurringEventId: null,
+        etag: null,
+        priority: 'mid',
+        status: 'todo',
+        notes: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      db.insert(items).values(row).run();
+      return row;
+    },
+
+    async updateEventContent(id, draft) {
+      const data = eventDraftSchema.parse(draft);
+      db.update(items)
+        .set({
+          title: data.title,
+          startAt: data.startAt,
+          endAt: data.endAt,
+          allDay: data.allDay,
+          updatedAt: deps.now(),
+        })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    async markEventSynced(id, written) {
+      db.update(items)
+        .set({ externalId: written.externalId, etag: written.etag })
+        .where(eq(items.id, id))
+        .run();
+    },
+
+    async setSeriesEtag(calendarId, recurringEventId, etag) {
+      db.update(items)
+        .set({ etag })
+        .where(and(eq(items.calendarId, calendarId), eq(items.recurringEventId, recurringEventId)))
+        .run();
     },
 
     async replaceCalendarEvents(calendarId, events) {

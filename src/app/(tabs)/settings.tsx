@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -13,7 +14,12 @@ import { useNow } from '@/hooks/use-now';
 import { useSyncState } from '@/hooks/use-sync-state';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDateTime } from '@/lib/format';
-import { addGoogleAccount, disconnectAccount, setCalendarVisible } from '@/services';
+import {
+  addGoogleAccount,
+  disconnectAccount,
+  setCalendarVisible,
+  setDefaultCalendar,
+} from '@/services';
 import type { AccountSyncResult } from '@/sync/sync-engine';
 
 export default function SettingsScreen() {
@@ -46,10 +52,14 @@ export default function SettingsScreen() {
     }
   };
 
+  const openICloudForm = (appleId?: string) => {
+    router.push({ pathname: '/account/icloud', params: appleId ? { appleId } : {} });
+  };
+
   const confirmDisconnect = (account: Account) => {
     Alert.alert(
       t('settings.disconnectConfirmTitle', { email: account.email }),
-      t('settings.disconnectConfirmMessage'),
+      t(`settings.disconnectConfirmMessage.${account.provider}`),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -83,10 +93,14 @@ export default function SettingsScreen() {
             calendars={calendars.filter((calendar) => calendar.accountId === account.id)}
             syncing={syncing}
             result={results[account.id]}
-            onReconnect={connectGoogle}
+            onReconnect={() =>
+              account.provider === 'google' ? void connectGoogle() : openICloudForm(account.email)
+            }
             onDisconnect={confirmDisconnect}
           />
         ))}
+
+        <DefaultCalendarPicker calendars={calendars} accounts={accounts} />
 
         {canUse('calendar.connect') && (
           <Pressable
@@ -99,8 +113,72 @@ export default function SettingsScreen() {
             </ThemedText>
           </Pressable>
         )}
+
+        {canUse('calendar.connect') && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openICloudForm()}
+            style={[styles.button, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold" themeColor="tint">
+              {t('settings.addICloud')}
+            </ThemedText>
+          </Pressable>
+        )}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+/** 새 일정을 만들 때 기본으로 고를 캘린더. 쓸 수 있고 화면에 보이는 캘린더 중에서 고른다. */
+function DefaultCalendarPicker({
+  calendars,
+  accounts,
+}: {
+  calendars: Calendar[];
+  accounts: Account[];
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+
+  const writable = calendars.filter((calendar) => !calendar.readOnly && calendar.visible);
+  if (writable.length === 0) return null;
+  // 따로 정하지 않았으면 목록의 첫 캘린더가 기본이다(새 일정 화면과 같은 규칙).
+  const current = writable.find((calendar) => calendar.isDefault) ?? writable[0];
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="smallBold" themeColor="textSecondary">
+        {t('settings.defaultCalendar')}
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        {writable.map((calendar) => {
+          const selected = calendar.id === current.id;
+          return (
+            <Pressable
+              key={calendar.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => void setDefaultCalendar(calendar)}
+              style={styles.calendarRow}>
+              <View style={[styles.calendarDot, { backgroundColor: calendar.color ?? theme.tint }]} />
+              <View style={styles.calendarName}>
+                <ThemedText type="small" numberOfLines={1}>
+                  {calendar.name}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                  {accounts.find((account) => account.id === calendar.accountId)?.email}
+                </ThemedText>
+              </View>
+              {selected && (
+                <ThemedText type="smallBold" themeColor="tint">
+                  ✓
+                </ThemedText>
+              )}
+            </Pressable>
+          );
+        })}
+      </ThemedView>
+    </View>
   );
 }
 
@@ -160,6 +238,11 @@ function AccountCard({ account, calendars, syncing, result, onReconnect, onDisco
             <View style={[styles.calendarDot, { backgroundColor: calendar.color ?? theme.tint }]} />
             <ThemedText type="small" numberOfLines={1} style={styles.calendarName}>
               {calendar.name}
+              {calendar.readOnly && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {`  ${t('settings.readOnly')}`}
+                </ThemedText>
+              )}
             </ThemedText>
             <Switch
               accessibilityLabel={calendar.name}
@@ -188,6 +271,9 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
+  },
+  section: {
+    gap: Spacing.two,
   },
   card: {
     padding: Spacing.three,

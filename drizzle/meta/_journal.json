@@ -15,6 +15,13 @@
       "when": 1794811901178,
       "tag": "0001_steep_tenebrous",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796119555573,
+      "tag": "0002_sturdy_piledriver",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-rout
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useColorScheme } from 'react-native';
+import { AppState, Pressable, StyleSheet, useColorScheme } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -33,9 +33,15 @@ export default function RootLayout() {
     if (settled) SplashScreen.hideAsync();
   }, [settled]);
 
-  // 앱을 실행하면 DB 준비가 끝난 뒤 외부 캘린더를 한 번 가져온다.
+  // 앱을 실행할 때와 다시 앞으로 가져올 때 동기화한다.
+  // 오프라인에서 한 변경도 이때 원본 캘린더에 반영된다.
   useEffect(() => {
-    if (success) void syncController.syncNow();
+    if (!success) return;
+    void syncController.syncNow();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncController.syncNow();
+    });
+    return () => subscription.remove();
   }, [success]);
 
   if (error) {
@@ -69,6 +75,14 @@ export default function RootLayout() {
           options={{
             // 제목은 화면이 항목 종류(할 일/일정)에 맞춰 정한다.
             title: '',
+            presentation: 'modal',
+            headerLeft: () => <CancelButton />,
+          }}
+        />
+        <Stack.Screen
+          name="account/icloud"
+          options={{
+            title: t('icloud.title'),
             presentation: 'modal',
             headerLeft: () => <CancelButton />,
           }}

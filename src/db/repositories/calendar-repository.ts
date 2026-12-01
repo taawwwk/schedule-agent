@@ -38,7 +38,11 @@ export function createCalendarRepository(
           existing.delete(remoteCalendar.externalId);
           if (local) {
             tx.update(calendars)
-              .set({ name: remoteCalendar.name, color: remoteCalendar.color })
+              .set({
+                name: remoteCalendar.name,
+                color: remoteCalendar.color,
+                readOnly: remoteCalendar.readOnly,
+              })
               .where(eq(calendars.id, local.id))
               .run();
           } else {
@@ -49,6 +53,7 @@ export function createCalendarRepository(
                 externalId: remoteCalendar.externalId,
                 name: remoteCalendar.name,
                 color: remoteCalendar.color,
+                readOnly: remoteCalendar.readOnly,
               })
               .run();
           }
@@ -60,6 +65,13 @@ export function createCalendarRepository(
         }
 
         return listByAccount(tx, accountId);
+      });
+    },
+
+    async setDefault(id) {
+      db.transaction((tx) => {
+        tx.update(calendars).set({ isDefault: false }).where(eq(calendars.isDefault, true)).run();
+        tx.update(calendars).set({ isDefault: true }).where(eq(calendars.id, id)).run();
       });
     },
 

@@ -25,6 +25,7 @@ const calendar = (id: string, visible: boolean): Calendar => ({
   color: null,
   visible,
   isDefault: false,
+  readOnly: false,
   syncToken: null,
   fullSyncedAt: null,
 });

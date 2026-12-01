@@ -6,7 +6,7 @@ import type { Account, Calendar, Item } from '@/core/models';
 
 import { db } from './client';
 import { migrations } from './migrations.generated';
-import { accounts, calendars, items } from './schema';
+import { accounts, calendars, items, pendingChanges } from './schema';
 
 /** 앱 시작 시 아직 적용되지 않은 마이그레이션을 실행한다. */
 export function useDatabaseMigrations() {
@@ -27,4 +27,10 @@ export function useAccounts(): Account[] {
 
 export function useCalendars(): Calendar[] {
   return useLiveQuery(db.select().from(calendars).orderBy(asc(calendars.name))).data;
+}
+
+/** 아직 원본 캘린더에 반영되지 않은 변경이 있는 항목의 ID. */
+export function usePendingItemIds(): ReadonlySet<string> {
+  const { data } = useLiveQuery(db.select({ itemId: pendingChanges.itemId }).from(pendingChanges));
+  return new Set(data.map((row) => row.itemId).filter((id): id is string => id !== null));
 }

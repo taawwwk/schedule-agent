@@ -19,13 +19,23 @@ interface ItemRowProps {
   /** 일정이 속한 캘린더. 할 일이면 없다. */
   calendar?: Calendar;
   now: Date;
+  /** 원본 캘린더에 아직 반영되지 않은 변경이 있다. */
+  pendingSync?: boolean;
   /** day: 캘린더 뷰에서 하루치를 보여줄 때. 날짜는 생략하고 시각만 표시한다. */
   variant?: 'list' | 'day';
   onToggleDone: (item: Item) => void;
   onPress: (item: Item) => void;
 }
 
-export function ItemRow({ item, calendar, now, variant = 'list', onToggleDone, onPress }: ItemRowProps) {
+export function ItemRow({
+  item,
+  calendar,
+  now,
+  pendingSync = false,
+  variant = 'list',
+  onToggleDone,
+  onPress,
+}: ItemRowProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const locale = i18n.language;
@@ -99,6 +109,11 @@ export function ItemRow({ item, calendar, now, variant = 'list', onToggleDone, o
               {detail}
             </ThemedText>
           ))}
+          {pendingSync && (
+            <ThemedText type="small" themeColor="priorityMid">
+              {t('item.pendingSync')}
+            </ThemedText>
+          )}
           {!isEvent && isOverdue(item, now) && (
             <ThemedText type="smallBold" themeColor="danger">
               {t('item.overdue')}

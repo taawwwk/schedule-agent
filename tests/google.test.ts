@@ -23,6 +23,7 @@ import { fakeFetch } from './helpers';
 
 const NOW = new Date('2026-11-16T09:00:00Z');
 const staticTokens = { getAccessToken: async () => 'access-1' };
+const timeZone = () => 'Asia/Seoul';
 
 describe('구글 OAuth', () => {
   it('리디렉션 주소는 클라이언트 ID를 뒤집은 스킴을 쓴다', () => {
@@ -151,19 +152,25 @@ describe('구글 캘린더 제공자', () => {
       {
         body: {
           items: [
-            { id: 'a@example.com', summary: '원래 이름', summaryOverride: '내 이름', backgroundColor: '#ff0000' },
+            {
+              id: 'a@example.com',
+              summary: '원래 이름',
+              summaryOverride: '내 이름',
+              backgroundColor: '#ff0000',
+              accessRole: 'owner',
+            },
             { id: 'gone', summary: '삭제됨', deleted: true },
           ],
           nextPageToken: 'p2',
         },
       },
-      { body: { items: [{ id: 'b', summary: '업무' }] } },
+      { body: { items: [{ id: 'b', summary: '업무', accessRole: 'reader' }] } },
     ]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
 
     expect(await provider.listCalendars()).toEqual([
-      { externalId: 'a@example.com', name: '내 이름', color: '#ff0000' },
-      { externalId: 'b', name: '업무', color: null },
+      { externalId: 'a@example.com', name: '내 이름', color: '#ff0000', readOnly: false },
+      { externalId: 'b', name: '업무', color: null, readOnly: true },
     ]);
     expect(new URL(calls[1].url).searchParams.get('pageToken')).toBe('p2');
     expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer access-1');
@@ -176,6 +183,7 @@ describe('구글 캘린더 제공자', () => {
           items: [
             {
               id: 'timed',
+              etag: '"v1"',
               summary: '회의',
               start: { dateTime: '2026-11-17T10:00:00+09:00' },
               end: { dateTime: '2026-11-17T11:00:00+09:00' },
@@ -188,7 +196,7 @@ describe('구글 캘린더 제공자', () => {
         },
       },
     ]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
 
     const changes = await provider.fetchAllEvents('cal/1', {
       from: new Date('2026-08-01T00:00:00Z'),
@@ -204,6 +212,7 @@ describe('구글 캘린더 제공자', () => {
           endAt: new Date('2026-11-17T02:00:00Z'),
           allDay: false,
           recurringEventId: 'series-1',
+          etag: '"v1"',
         },
         {
           externalId: 'allday',
@@ -212,6 +221,7 @@ describe('구글 캘린더 제공자', () => {
           endAt: new Date('2026-11-20T00:00:00Z'),
           allDay: true,
           recurringEventId: null,
+          etag: null,
         },
       ],
       deletedExternalIds: ['cancelled'],
@@ -235,7 +245,7 @@ describe('구글 캘린더 제공자', () => {
       { body: { items: [event('e1')], nextPageToken: 'p2' } },
       { body: { items: [event('e2')], nextSyncToken: 'sync-2' } },
     ]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
 
     const changes = await provider.fetchEventChanges('cal', 'sync-1');
 
@@ -248,7 +258,7 @@ describe('구글 캘린더 제공자', () => {
 
   it('410이면 SyncTokenExpiredError', async () => {
     const { fetchFn } = fakeFetch([{ status: 410, body: {} }]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
     await expect(provider.fetchEventChanges('cal', 'old')).rejects.toBeInstanceOf(
       SyncTokenExpiredError,
     );
@@ -265,6 +275,7 @@ describe('구글 캘린더 제공자', () => {
         },
       },
       fetch: fetchFn,
+      timeZone,
     });
 
     expect(await provider.listCalendars()).toEqual([]);
@@ -274,13 +285,13 @@ describe('구글 캘린더 제공자', () => {
 
   it('다시 시도해도 401이면 AuthExpiredError', async () => {
     const { fetchFn } = fakeFetch([{ status: 401, body: {} }, { status: 401, body: {} }]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
     await expect(provider.listCalendars()).rejects.toBeInstanceOf(AuthExpiredError);
   });
 
   it('그 밖의 오류는 상태 코드를 담아 던진다', async () => {
     const { fetchFn } = fakeFetch([{ status: 403, body: { error: 'forbidden' } }]);
-    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn });
+    const provider = createGoogleCalendarProvider({ tokens: staticTokens, fetch: fetchFn, timeZone });
     await expect(provider.listCalendars()).rejects.toMatchObject({
       name: GoogleCalendarApiError.name,
       status: 403,

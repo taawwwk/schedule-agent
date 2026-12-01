@@ -30,7 +30,7 @@ export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const now = useNow();
-  const { items, calendarsById } = useAgenda();
+  const { items, calendarsById, pendingItemIds } = useAgenda();
   const { syncing } = useSyncState();
 
   const todayKey = localDayKey(now);
@@ -90,6 +90,7 @@ export default function CalendarScreen() {
             item={item}
             calendar={item.calendarId ? calendarsById.get(item.calendarId) : undefined}
             now={now}
+            pendingSync={pendingItemIds.has(item.id)}
             variant="day"
             onToggleDone={toggleDone}
             onPress={openItem}

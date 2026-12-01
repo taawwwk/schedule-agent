@@ -9,11 +9,13 @@ export const ITEM_TYPES = ['event', 'task'] as const;
 export const PRIORITIES = ['high', 'mid', 'low'] as const;
 export const ITEM_STATUSES = ['todo', 'done', 'delayed'] as const;
 export const ACCOUNT_PROVIDERS = ['google', 'icloud'] as const;
+export const PENDING_CHANGE_KINDS = ['create', 'update', 'delete'] as const;
 
 export type ItemType = (typeof ITEM_TYPES)[number];
 export type Priority = (typeof PRIORITIES)[number];
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 export type AccountProvider = (typeof ACCOUNT_PROVIDERS)[number];
+export type PendingChangeKind = (typeof PENDING_CHANGE_KINDS)[number];
 
 /** 연결된 외부 계정. 자격 증명은 여기 없고 기기 보안 저장소에 있다. */
 export interface Account {
@@ -31,7 +33,10 @@ export interface Calendar {
   name: string;
   color: string | null;
   visible: boolean;
+  /** 새 일정을 만들 때 기본으로 고르는 캘린더. 전체에서 하나뿐이다. */
   isDefault: boolean;
+  /** 이 계정으로는 일정을 만들거나 고칠 수 없다. */
+  readOnly: boolean;
   /** 증분 동기화 토큰. 없으면 다음 동기화 때 전체를 다시 가져온다. */
   syncToken: string | null;
   /** 마지막으로 전체를 가져온 시각. */
@@ -56,6 +61,8 @@ export interface Item {
   allDay: boolean;
   /** 반복 일정의 한 회차이면 원본 반복 일정의 외부 ID. */
   recurringEventId: string | null;
+  /** 원격 일정의 버전 표시. 아직 원본에 반영되지 않은 새 일정이면 null. */
+  etag: string | null;
   priority: Priority;
   status: ItemStatus;
   notes: string | null;
@@ -74,3 +81,47 @@ export const taskInputSchema = z.object({
 });
 
 export type TaskInput = z.infer<typeof taskInputSchema>;
+
+/**
+ * 외부 캘린더 일정의 내용. 앱에서 일정을 만들거나 고칠 때 쓴다.
+ * 종일 일정이면 startAt/endAt은 UTC 자정이고 endAt은 마지막 날의 다음 날이다(Item과 같은 규칙).
+ */
+export const eventDraftSchema = z
+  .object({
+    title: z.string().trim().min(1).max(TITLE_MAX_LENGTH),
+    startAt: z.date(),
+    endAt: z.date(),
+    allDay: z.boolean(),
+  })
+  .refine(
+    (draft) =>
+      draft.allDay
+        ? draft.endAt.getTime() > draft.startAt.getTime()
+        : draft.endAt.getTime() >= draft.startAt.getTime(),
+    { path: ['endAt'] },
+  );
+
+export type EventDraft = z.infer<typeof eventDraftSchema>;
+
+/**
+ * 아직 원본 캘린더에 반영하지 못한 변경. 오프라인이거나 서버가 일시적으로 실패하면 여기 남아 있다가
+ * 다음 동기화 때 순서대로 반영된다.
+ */
+export interface PendingChange {
+  id: string;
+  calendarId: string;
+  /** 로컬 항목. 삭제 변경이면 항목이 이미 지워져 있다. */
+  itemId: string | null;
+  kind: PendingChangeKind;
+  /** 대상 원격 일정. 새로 만드는 변경이면 null. */
+  externalId: string | null;
+  recurringEventId: string | null;
+  /** 사용자가 고치기 시작할 때 앱이 알고 있던 원격 버전. */
+  baseEtag: string | null;
+  /** 사용자에게 알릴 때 쓰는 일정 제목. */
+  title: string;
+  /** 반영할 내용. 삭제 변경이면 null. */
+  draft: EventDraft | null;
+  createdAt: Date;
+  lastError: string | null;
+}

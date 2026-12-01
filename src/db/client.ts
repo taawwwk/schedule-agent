@@ -2,11 +2,17 @@ import { randomUUID } from 'expo-crypto';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync } from 'expo-sqlite';
 
-import type { AccountRepository, CalendarRepository, ItemRepository } from '@/core/repositories';
+import type {
+  AccountRepository,
+  CalendarRepository,
+  ItemRepository,
+  PendingChangeRepository,
+} from '@/core/repositories';
 
 import { createAccountRepository } from './repositories/account-repository';
 import { createCalendarRepository } from './repositories/calendar-repository';
 import { createItemRepository } from './repositories/item-repository';
+import { createPendingChangeRepository } from './repositories/pending-change-repository';
 import * as schema from './schema';
 
 const DATABASE_NAME = 'schedule-agent.db';
@@ -23,3 +29,7 @@ const deps = { newId: randomUUID, now: () => new Date() };
 export const itemRepository: ItemRepository = createItemRepository(db, deps);
 export const accountRepository: AccountRepository = createAccountRepository(db, deps);
 export const calendarRepository: CalendarRepository = createCalendarRepository(db, deps);
+export const pendingChangeRepository: PendingChangeRepository = createPendingChangeRepository(
+  db,
+  deps,
+);

@@ -20,7 +20,7 @@ import { syncController } from '@/services';
 export default function ListScreen() {
   const { t } = useTranslation();
   const now = useNow();
-  const { items, calendarsById, error } = useAgenda();
+  const { items, calendarsById, pendingItemIds, error } = useAgenda();
   const { syncing } = useSyncState();
 
   const shown = listViewItems(items, now);
@@ -61,6 +61,7 @@ export default function ListScreen() {
             item={item}
             calendar={item.calendarId ? calendarsById.get(item.calendarId) : undefined}
             now={now}
+            pendingSync={pendingItemIds.has(item.id)}
             onToggleDone={toggleDone}
             onPress={openItem}
           />

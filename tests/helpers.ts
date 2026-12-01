@@ -6,6 +6,7 @@ import type { Item } from '@/core/models';
 import { createAccountRepository } from '@/db/repositories/account-repository';
 import { createCalendarRepository } from '@/db/repositories/calendar-repository';
 import { createItemRepository } from '@/db/repositories/item-repository';
+import { createPendingChangeRepository } from '@/db/repositories/pending-change-repository';
 import * as schema from '@/db/schema';
 
 /** 실제 마이그레이션 SQL을 적용한 메모리 DB와 저장소들. */
@@ -30,6 +31,7 @@ export function createTestDatabase(start = '2026-11-16T09:00:00Z') {
     items: createItemRepository(db, deps),
     accounts: createAccountRepository(db, deps),
     calendars: createCalendarRepository(db, deps),
+    pending: createPendingChangeRepository(db, deps),
   };
 }
 
@@ -44,6 +46,7 @@ export function makeItem(overrides: Partial<Item> & { id: string }): Item {
     dueAt: null,
     allDay: false,
     recurringEventId: null,
+    etag: null,
     priority: 'mid',
     status: 'todo',
     notes: null,
@@ -61,7 +64,10 @@ export function fakeFetch(responses: { status?: number; body: unknown }[]) {
     calls.push({ url, init });
     const next = queue.shift();
     if (!next) throw new Error(`unexpected request: ${url}`);
-    return new Response(JSON.stringify(next.body), { status: next.status ?? 200 });
+    // 본문이 null이면 내용 없는 응답(204 등)으로 돌려준다.
+    return new Response(next.body === null ? null : JSON.stringify(next.body), {
+      status: next.status ?? 200,
+    });
   };
   return { fetchFn, calls };
 }
