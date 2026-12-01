@@ -1,26 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { endOfDay, nextFullHour } from '@/core/dates';
-import type { Item } from '@/core/models';
 import { isOverdue, sortItems } from '@/core/sort';
 
-function item(overrides: Partial<Item> & { id: string }): Item {
-  return {
-    type: 'task',
-    calendarId: null,
-    externalId: null,
-    title: overrides.id,
-    startAt: null,
-    endAt: null,
-    dueAt: null,
-    priority: 'mid',
-    status: 'todo',
-    notes: null,
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-    ...overrides,
-  };
-}
+import { makeItem } from './helpers';
+
+const item = makeItem;
 
 const d = (iso: string) => new Date(iso);
 

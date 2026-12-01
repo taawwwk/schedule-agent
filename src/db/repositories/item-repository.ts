@@ -1,26 +1,47 @@
-import { eq } from 'drizzle-orm';
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import { and, eq, inArray } from 'drizzle-orm';
 
+import type { RemoteEvent } from '../../core/calendar-provider';
 import { taskInputSchema, type Item, type TaskInput } from '../../core/models';
 import type { ItemRepository } from '../../core/repositories';
 import * as schema from '../schema';
+import { chunk, type AppDatabase, type RepositoryDeps } from './shared';
 
-/**
- * 동기식 SQLite 드라이버로 만든 Drizzle DB.
- * 앱에서는 expo-sqlite, 테스트에서는 better-sqlite3가 들어온다.
- */
-export type AppDatabase = BaseSQLiteDatabase<'sync', any, typeof schema>;
-
-export interface ItemRepositoryDeps {
-  newId: () => string;
-  now: () => Date;
-}
-
-export function createItemRepository(db: AppDatabase, deps: ItemRepositoryDeps): ItemRepository {
+export function createItemRepository(db: AppDatabase, deps: RepositoryDeps): ItemRepository {
   const { items } = schema;
 
   const get = (id: string): Item | null =>
     db.select().from(items).where(eq(items.id, id)).get() ?? null;
+
+  // 이미 있는 일정이면 원격에서 온 필드만 덮어쓴다. 중요도·상태·메모는 앱 전용이라 건드리지 않는다.
+  const upsertEvent = (tx: AppDatabase, calendarId: string, event: RemoteEvent, now: Date) => {
+    const remoteFields = {
+      title: event.title,
+      startAt: event.startAt,
+      endAt: event.endAt,
+      allDay: event.allDay,
+      recurringEventId: event.recurringEventId,
+    };
+    tx.insert(items)
+      .values({
+        id: deps.newId(),
+        type: 'event',
+        calendarId,
+        externalId: event.externalId,
+        ...remoteFields,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({ target: [items.calendarId, items.externalId], set: remoteFields })
+      .run();
+  };
+
+  const deleteEvents = (tx: AppDatabase, calendarId: string, externalIds: string[]) => {
+    for (const ids of chunk(externalIds)) {
+      tx.delete(items)
+        .where(and(eq(items.calendarId, calendarId), inArray(items.externalId, ids)))
+        .run();
+    }
+  };
 
   return {
     async list() {
@@ -43,6 +64,8 @@ export function createItemRepository(db: AppDatabase, deps: ItemRepositoryDeps):
         startAt: data.startAt,
         endAt: null,
         dueAt: data.dueAt,
+        allDay: false,
+        recurringEventId: null,
         priority: data.priority,
         status: 'todo',
         notes: null,
@@ -77,6 +100,31 @@ export function createItemRepository(db: AppDatabase, deps: ItemRepositoryDeps):
 
     async delete(id) {
       db.delete(items).where(eq(items.id, id)).run();
+    },
+
+    async replaceCalendarEvents(calendarId, events) {
+      const now = deps.now();
+      db.transaction((tx) => {
+        const keep = new Set(events.map((event) => event.externalId));
+        const stale = tx
+          .select({ externalId: items.externalId })
+          .from(items)
+          .where(eq(items.calendarId, calendarId))
+          .all()
+          .map((row) => row.externalId)
+          .filter((externalId): externalId is string => externalId !== null && !keep.has(externalId));
+
+        deleteEvents(tx, calendarId, stale);
+        for (const event of events) upsertEvent(tx, calendarId, event, now);
+      });
+    },
+
+    async applyCalendarEventChanges(calendarId, upserted, deletedExternalIds) {
+      const now = deps.now();
+      db.transaction((tx) => {
+        deleteEvents(tx, calendarId, deletedExternalIds);
+        for (const event of upserted) upsertEvent(tx, calendarId, event, now);
+      });
     },
   };
 }

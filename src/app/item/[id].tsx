@@ -1,8 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet } from 'react-native';
 
+import { EventDetail } from '@/components/event-detail';
 import { ItemForm } from '@/components/item-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -10,7 +11,8 @@ import { Spacing } from '@/constants/theme';
 import type { Item } from '@/core/models';
 import { itemRepository } from '@/db/client';
 
-export default function EditItemScreen() {
+/** 항목 상세. 할 일은 수정 폼, 외부 캘린더 일정은 읽기 전용 화면을 보여준다. */
+export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   // undefined: 불러오는 중, null: 없는 항목
@@ -41,6 +43,15 @@ export default function EditItemScreen() {
     );
   }
 
+  if (item.type === 'event') {
+    return (
+      <>
+        <Stack.Screen options={{ title: t('item.eventTitle') }} />
+        <EventDetail item={item} />
+      </>
+    );
+  }
+
   const confirmDelete = () => {
     Alert.alert(t('item.deleteConfirmTitle'), t('item.deleteConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -56,19 +67,22 @@ export default function EditItemScreen() {
   };
 
   return (
-    <ItemForm
-      initial={{
-        title: item.title,
-        startAt: item.startAt,
-        dueAt: item.dueAt,
-        priority: item.priority,
-      }}
-      onSubmit={async (input) => {
-        await itemRepository.updateTask(item.id, input);
-        router.back();
-      }}
-      onDelete={confirmDelete}
-    />
+    <>
+      <Stack.Screen options={{ title: t('item.editTitle') }} />
+      <ItemForm
+        initial={{
+          title: item.title,
+          startAt: item.startAt,
+          dueAt: item.dueAt,
+          priority: item.priority,
+        }}
+        onSubmit={async (input) => {
+          await itemRepository.updateTask(item.id, input);
+          router.back();
+        }}
+        onDelete={confirmDelete}
+      />
+    </>
   );
 }
 

@@ -62,4 +62,6 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** 화면 아래 탭 바가 차지하는 높이. 스크롤 내용이 탭 바에 가리지 않도록 여백으로 쓴다. */
+export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

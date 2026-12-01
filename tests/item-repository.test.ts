@@ -1,35 +1,16 @@
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { ItemRepository } from '@/core/repositories';
-import { createItemRepository } from '@/db/repositories/item-repository';
-import * as schema from '@/db/schema';
 
-// 실제 마이그레이션 SQL로 메모리 DB를 만들어, 스키마와 리포지토리를 함께 검증한다.
-function setup() {
-  const sqlite = new Database(':memory:');
-  sqlite.pragma('foreign_keys = ON');
-  const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: './drizzle' });
-
-  let idSeq = 0;
-  let clock = new Date('2026-11-16T09:00:00Z').getTime();
-  const repo = createItemRepository(db, {
-    newId: () => `id-${++idSeq}`,
-    now: () => new Date((clock += 1000)),
-  });
-  return { sqlite, db, repo };
-}
+import { createTestDatabase } from './helpers';
 
 describe('ItemRepository', () => {
   let repo: ItemRepository;
-  let ctx: ReturnType<typeof setup>;
+  let ctx: ReturnType<typeof createTestDatabase>;
 
   beforeEach(() => {
-    ctx = setup();
-    repo = ctx.repo;
+    ctx = createTestDatabase();
+    repo = ctx.items;
   });
 
   it('할 일을 만들고 다시 읽는다', async () => {

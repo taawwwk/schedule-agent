@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useDatabaseMigrations } from '@/db/hooks';
+import { syncController } from '@/services';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,6 +33,11 @@ export default function RootLayout() {
     if (settled) SplashScreen.hideAsync();
   }, [settled]);
 
+  // 앱을 실행하면 DB 준비가 끝난 뒤 외부 캘린더를 한 번 가져온다.
+  useEffect(() => {
+    if (success) void syncController.syncNow();
+  }, [success]);
+
   if (error) {
     return (
       <ThemedView style={styles.startupError}>
@@ -49,7 +55,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="index" options={{ title: t('list.title') }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="item/new"
           options={{
@@ -61,7 +67,8 @@ export default function RootLayout() {
         <Stack.Screen
           name="item/[id]"
           options={{
-            title: t('item.editTitle'),
+            // 제목은 화면이 항목 종류(할 일/일정)에 맞춰 정한다.
+            title: '',
             presentation: 'modal',
             headerLeft: () => <CancelButton />,
           }}

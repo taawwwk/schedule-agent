@@ -10,8 +10,9 @@ npm install
 npx expo start
 ```
 
-- **아이폰(Expo Go):** App Store에서 Expo Go를 설치하고, 터미널에 나온 QR 코드를 카메라로 찍습니다. PC와 아이폰이 같은 Wi-Fi에 있어야 합니다.
-- **Mac(시뮬레이터 또는 개발 빌드):** 프로젝트를 Mac으로 가져와 `npx expo run:ios`를 실행합니다.
+터미널에 나온 QR 코드를 아이폰 카메라로 찍습니다. PC와 아이폰이 같은 Wi-Fi에 있어야 합니다.
+
+구글 캘린더 연결에는 구글 OAuth 클라이언트와 개발 빌드가 필요합니다. [docs/SETUP.md](docs/SETUP.md)를 보세요.
 
 ## 점검
 
