@@ -113,7 +113,11 @@
     "connectErrorTitle": "계정을 연결하지 못했습니다",
     "addICloud": "iCloud 계정 추가",
     "readOnly": "(읽기 전용)",
-    "defaultCalendar": "새 일정의 기본 캘린더"
+    "defaultCalendar": "새 일정의 기본 캘린더",
+    "ai": "AI 비서",
+    "aiEnabled": "AI 처리에 동의함",
+    "aiDisabled": "AI 기능 꺼짐 (동의하지 않음)",
+    "aiOpen": "AI 비서 설정"
   },
   "icloud": {
     "title": "iCloud 계정 연결",
@@ -130,5 +134,72 @@
     "required": "Apple ID와 앱 암호를 모두 입력해 주세요.",
     "invalidCredentials": "Apple ID 또는 앱 암호가 올바르지 않습니다.",
     "connectError": "연결하지 못했습니다. 네트워크 상태를 확인하고 다시 시도해 주세요."
+  },
+  "consent": {
+    "title": "AI 기능을 쓰려면 알아두세요",
+    "intro": "이 앱의 AI 비서는 일정과 할 일을 정리하고 조율해 줍니다. 그러려면 내용의 일부를 앱 밖의 AI 서비스로 보내야 합니다.",
+    "points": {
+      "whatIsSent": "AI에게 부탁할 때, 그 요청에 필요한 일정과 할 일의 내용(제목, 날짜와 시간, 메모 등)과 AI와 나눈 대화가 전송됩니다. 연결한 외부 캘린더의 일정도 포함됩니다.",
+      "whereItGoes": "보내는 곳은 설정에서 고른 AI 서비스입니다. 기본값은 Anthropic(Claude)입니다. 전송된 내용은 그 서비스의 약관과 개인정보 처리방침에 따라 처리됩니다.",
+      "noDeveloperServer": "이 앱에는 자체 서버가 없습니다. 내용은 이 기기에서 AI 서비스로 직접 가고, 앱 개발자에게는 전달되지 않습니다.",
+      "withoutConsent": "동의하지 않으면 아무것도 전송되지 않습니다. AI 기능만 꺼지고, 일정과 할 일 관리는 그대로 쓸 수 있습니다.",
+      "changeLater": "이 선택은 설정의 AI 비서에서 언제든 바꿀 수 있습니다."
+    },
+    "accept": "동의하고 AI 기능 사용",
+    "decline": "동의하지 않고 계속"
+  },
+  "llm": {
+    "title": "AI 비서 설정",
+    "consent": "AI 처리에 동의",
+    "provider": "AI 서비스",
+    "providers": {
+      "anthropic": "Anthropic",
+      "openai-compatible": "OpenAI 호환"
+    },
+    "providerHints": {
+      "anthropic": "Claude 모델을 Anthropic API로 직접 호출합니다.",
+      "openai-compatible": "OpenAI의 Chat Completions 형식을 따르는 서버에 연결합니다. 직접 운영하는 모델 서버에 쓸 수 있습니다."
+    },
+    "endpoint": "서버 주소",
+    "endpointPlaceholders": {
+      "anthropic": "https://api.anthropic.com",
+      "openai-compatible": "http://192.168.0.10:8000/v1"
+    },
+    "model": "모델 이름",
+    "modelPlaceholder": "서버가 제공하는 모델 이름",
+    "apiKey": "API 키",
+    "apiKeyPlaceholder": "API 키 입력",
+    "apiKeySavedPlaceholder": "저장되어 있습니다. 바꾸려면 새 키를 입력하세요.",
+    "apiKeyNote": "키는 이 기기의 보안 저장소에만 저장되고, 위 서버 주소로만 전송됩니다.",
+    "apiKeyOptionalNote": "키가 필요 없는 서버라면 비워 두세요. 입력한 키는 이 기기의 보안 저장소에만 저장됩니다.",
+    "removeApiKey": "키 삭제",
+    "route": "연결 방식",
+    "routes": {
+      "direct": "직접 호출",
+      "relay": "중계 서버 경유"
+    },
+    "routeHints": {
+      "direct": "이 기기에서 AI 서비스로 직접 요청합니다. 내 API 키를 씁니다.",
+      "relay": "아직 지원하지 않습니다."
+    },
+    "saved": "저장했습니다.",
+    "invalid": "서버 주소는 http:// 또는 https://로 시작해야 하고, 모델 이름이 있어야 합니다.",
+    "test": "저장하고 연결 테스트",
+    "testing": "확인하는 중…",
+    "testNote": "짧은 확인 문장 하나만 보냅니다. 일정이나 할 일은 보내지 않습니다. 요청 한 번만큼의 사용료가 들 수 있습니다.",
+    "testNeedsConsent": "연결 테스트는 AI 처리에 동의한 뒤에 할 수 있습니다.",
+    "testOk": "연결되었습니다. 응답한 모델: {{model}}",
+    "testErrors": {
+      "consent": "AI 처리에 동의해야 연결할 수 있습니다.",
+      "not-configured": "API 키를 입력해 주세요.",
+      "auth": "API 키가 올바르지 않거나, 이 키로는 쓸 수 없습니다(권한 또는 결제 문제).",
+      "not_found": "서버 주소나 모델 이름이 올바르지 않습니다.",
+      "invalid_request": "서버가 요청을 받아들이지 않았습니다. 모델 이름과 서버 종류를 확인해 주세요.",
+      "rate_limit": "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.",
+      "server": "AI 서비스에 일시적인 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.",
+      "network": "서버에 연결하지 못했습니다. 네트워크와 서버 주소를 확인해 주세요.",
+      "bad_response": "서버의 응답을 이해하지 못했습니다. 서버 주소와 AI 서비스 종류가 맞는지 확인해 주세요.",
+      "unsupported": "이 연결 방식은 아직 지원하지 않습니다."
+    }
   }
 }

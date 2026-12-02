@@ -1,4 +1,4 @@
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 
@@ -6,7 +6,7 @@ import type { Account, Calendar, Item } from '@/core/models';
 
 import { db } from './client';
 import { migrations } from './migrations.generated';
-import { accounts, calendars, items, pendingChanges } from './schema';
+import { accounts, calendars, items, pendingChanges, settings } from './schema';
 
 /** 앱 시작 시 아직 적용되지 않은 마이그레이션을 실행한다. */
 export function useDatabaseMigrations() {
@@ -33,4 +33,17 @@ export function useCalendars(): Calendar[] {
 export function usePendingItemIds(): ReadonlySet<string> {
   const { data } = useLiveQuery(db.select({ itemId: pendingChanges.itemId }).from(pendingChanges));
   return new Set(data.map((row) => row.itemId).filter((id): id is string => id !== null));
+}
+
+/**
+ * 설정 값 하나. loaded가 false인 동안은 아직 DB에서 읽지 못한 것이므로,
+ * "값이 없다"(null)와 구분해야 하는 화면은 loaded를 확인한다.
+ */
+export function useSetting<T>(key: string): { loaded: boolean; value: T | null } {
+  const { data, updatedAt } = useLiveQuery(
+    db.select().from(settings).where(eq(settings.key, key)),
+    [key],
+  );
+  const row = data[0];
+  return { loaded: updatedAt !== undefined, value: row ? (JSON.parse(row.value) as T) : null };
 }

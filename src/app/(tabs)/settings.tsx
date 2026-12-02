@@ -10,6 +10,7 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import type { Account, Calendar } from '@/core/models';
 import { useAccounts, useCalendars } from '@/db/hooks';
 import { canUse } from '@/entitlements';
+import { useLlmConsent, useLlmSettings } from '@/hooks/use-llm';
 import { useNow } from '@/hooks/use-now';
 import { useSyncState } from '@/hooks/use-sync-state';
 import { useTheme } from '@/hooks/use-theme';
@@ -76,6 +77,8 @@ export default function SettingsScreen() {
       <ScreenHeader title={t('settings.title')} />
 
       <ScrollView contentContainerStyle={styles.content}>
+        {canUse('llm.use') && <AiSection />}
+
         <ThemedText type="smallBold" themeColor="textSecondary">
           {t('settings.accounts')}
         </ThemedText>
@@ -126,6 +129,36 @@ export default function SettingsScreen() {
         )}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+/** AI 비서의 현재 상태(동의 여부, 제공사와 모델)와 설정 화면으로 가는 버튼. */
+function AiSection() {
+  const { t } = useTranslation();
+  const consent = useLlmConsent();
+  const { settings } = useLlmSettings();
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="smallBold" themeColor="textSecondary">
+        {t('settings.ai')}
+      </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View>
+          <ThemedText type="smallBold">
+            {t(consent.status === 'granted' ? 'settings.aiEnabled' : 'settings.aiDisabled')}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t(`llm.providers.${settings.provider}`)} · {settings.model}
+          </ThemedText>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/llm-settings')}>
+          <ThemedText type="smallBold" themeColor="tint">
+            {t('settings.aiOpen')}
+          </ThemedText>
+        </Pressable>
+      </ThemedView>
+    </View>
   );
 }
 

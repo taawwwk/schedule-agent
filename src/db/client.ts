@@ -7,12 +7,14 @@ import type {
   CalendarRepository,
   ItemRepository,
   PendingChangeRepository,
+  SettingsRepository,
 } from '@/core/repositories';
 
 import { createAccountRepository } from './repositories/account-repository';
 import { createCalendarRepository } from './repositories/calendar-repository';
 import { createItemRepository } from './repositories/item-repository';
 import { createPendingChangeRepository } from './repositories/pending-change-repository';
+import { createSettingsRepository } from './repositories/settings-repository';
 import * as schema from './schema';
 
 const DATABASE_NAME = 'schedule-agent.db';
@@ -33,3 +35,4 @@ export const pendingChangeRepository: PendingChangeRepository = createPendingCha
   db,
   deps,
 );
+export const settingsRepository: SettingsRepository = createSettingsRepository(db, deps);

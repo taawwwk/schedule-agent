@@ -99,3 +99,13 @@ export const pendingChanges = sqliteTable(
   },
   (t) => [index('pending_changes_calendar_id_idx').on(t.calendarId)],
 );
+
+/**
+ * 앱 설정을 키-값으로 저장한다(LLM 연결 설정, AI 처리 동의 기록 등). 값은 JSON이다.
+ * 비밀 값(API 키, 토큰)은 여기 두지 않고 기기 보안 저장소에 둔다.
+ */
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+});

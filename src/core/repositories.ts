@@ -84,3 +84,10 @@ export interface PendingChangeRepository {
   recordFailure(id: string, message: string): Promise<void>;
   delete(id: string): Promise<void>;
 }
+
+/** 앱 설정의 키-값 저장소. 값은 JSON으로 저장할 수 있는 것이어야 한다. */
+export interface SettingsRepository {
+  get<T>(key: string): Promise<T | null>;
+  set(key: string, value: unknown): Promise<void>;
+  delete(key: string): Promise<void>;
+}

@@ -7,6 +7,7 @@ import { createAccountRepository } from '@/db/repositories/account-repository';
 import { createCalendarRepository } from '@/db/repositories/calendar-repository';
 import { createItemRepository } from '@/db/repositories/item-repository';
 import { createPendingChangeRepository } from '@/db/repositories/pending-change-repository';
+import { createSettingsRepository } from '@/db/repositories/settings-repository';
 import * as schema from '@/db/schema';
 
 /** 실제 마이그레이션 SQL을 적용한 메모리 DB와 저장소들. */
@@ -32,6 +33,7 @@ export function createTestDatabase(start = '2026-11-16T09:00:00Z') {
     accounts: createAccountRepository(db, deps),
     calendars: createCalendarRepository(db, deps),
     pending: createPendingChangeRepository(db, deps),
+    settings: createSettingsRepository(db, deps),
   };
 }
 

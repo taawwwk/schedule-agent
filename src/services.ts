@@ -8,7 +8,9 @@ import {
   calendarRepository,
   itemRepository,
   pendingChangeRepository,
+  settingsRepository,
 } from '@/db/client';
+import { createLlmService } from '@/llm/llm-service';
 import { deviceSecureStorage } from '@/platform/secure-storage.device';
 import { connectGoogleAccount } from '@/providers/calendar/google/connect-google-account';
 import { createGoogleCalendarProvider } from '@/providers/calendar/google/google-calendar-provider';
@@ -175,3 +177,14 @@ export async function deleteEvent(itemId: string): Promise<void> {
   await eventEditor.deleteEvent(itemId);
   void syncController.syncNow();
 }
+
+/**
+ * LLM 사용의 관문. LLM을 부르는 코드는 llmService.getClient()로만 클라이언트를 얻는다.
+ * 사용자가 AI 처리에 동의하지 않았거나 설정이 끝나지 않았으면 클라이언트를 내주지 않는다.
+ */
+export const llmService = createLlmService({
+  settings: settingsRepository,
+  storage: deviceSecureStorage,
+  fetch: fetchFn,
+  now,
+});
